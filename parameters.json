@@ -1,0 +1,51 @@
+{
+  "pcb": {
+    "length": 25.4, "width": 17.8, "thickness": 2.0,
+    "usb_length": 12.7, "usb_width": 12.2,
+    "top_component_height": 3.0, "bottom_component_height": 0.0,
+    "button_height": 1.8
+  },
+  "estimate": {
+    "corner_radius": 2.25, "usb_tip_radius": 0.8, "root_radius": 0.12,
+    "connector_overhang": 0.5, "connector_length": 4.2, "connector_width": 7.0,
+    "switch_length": 3.8, "switch_width": 2.9, "switch_frame_height": 1.35,
+    "plunger_diameter": 1.55, "led_xy": [-8.45, 1.15],
+    "hole_pitch": 2.54, "hole_radius": 0.42, "pad_radius": 0.76
+  },
+  "enclosure": {
+    "wall_thickness": 1.2, "top_thickness": 1.0, "bottom_thickness": 1.0,
+    "xy_clearance_per_side": 0.2, "top_clearance": 0.3, "bottom_clearance": 0.2,
+    "outer_corner_radius": 1.5, "edge_round": 0.48,
+    "front_setback": 0.25, "front_wall": 0.72, "front_gap": 0.46,
+    "front_locator_gap": 0.10, "rear_locator_gap": 0.10,
+    "tail_relief_half_width": 6.7, "rear_locator_width": 2.4, "rear_locator_y": 4.8,
+    "foot_x": 6.35, "foot_y": 8.35, "foot_length": 0.90, "foot_width": 0.70,
+    "hold_down_gap": 0.08, "hold_down_width": 0.60,
+    "seam_above_pcb": 2.5
+  },
+  "assembly": {
+    "type": "removable_interlocking", "use_screws": false, "use_adhesive": false,
+    "gap": 0.20, "tongue": 0.85, "tongue_length": 18.2,
+    "tongue_above_pcb": 0.45, "end_tongue_length": 1.24, "end_tongue_y": 7.42,
+    "bead_x": 5.7, "bead_span": 3.8, "bead_radius": 0.95,
+    "bead_projection": 0.26, "bead_below_seam": 1.0, "groove_radius": 1.11, "groove_depth": 0.22,
+    "notch_radius": 0.78, "notch_length": 3.6, "notch_depth": 0.46
+  },
+  "buttons": {
+    "boot": {"enabled": true, "type": "independent_cap", "x": 10.25, "y": -5.10, "rise": 0.60},
+    "reset": {"enabled": true, "type": "independent_cap", "x": 10.25, "y": 5.10, "rise": 0.40},
+    "diameter": 2.75, "guide_gap": 0.15, "edge_round": 0.20,
+    "stem_diameter": 1.1, "wing_length": 4.20, "wing_width": 1.32,
+    "wing_thickness": 0.58, "wing_radius": 0.22,
+    "stop_inner": 1.55, "stop_outer": 2.42, "stop_width": 1.70,
+    "stop_thickness": 0.58, "post_inner": 2.32, "post_thickness": 0.60,
+    "turn_gap": 0.18, "fence_width": 0.55,
+    "rest_gap": 0.12, "trigger_travel": 0.16, "max_travel": 0.36
+  },
+  "usb": {"type_a_shell_width": 12.0, "type_a_shell_height": 4.5, "radial_margin": 0.5,
+          "panel_span": 32.0, "panel_depth": 2.0, "panel_recess": 0.10},
+  "features": {"connector_access": false, "keyring": false, "led_window": false},
+  "manufacturing": {"process": "SLA", "material": "clear_resin", "minimum_wall": 0.50,
+                    "coupon_gaps": [0.10,0.15,0.20,0.25,0.30], "coupon_length": 8.0,
+                    "mesh_deflection": 0.008, "mesh_angle": 0.10}
+}

@@ -1,0 +1,59 @@
+name: Transparent enclosure
+on:
+  push:
+    branches: ['**']
+    tags: ['enclosure-v*']
+  pull_request:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  build:
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [ubuntu-24.04, windows-2022]
+    runs-on: ${{ matrix.os }}
+    env:
+      OPENBLAS_NUM_THREADS: '1'
+      PYTHONUTF8: '1'
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+          cache: pip
+      - name: Install Linux OpenGL runtime for OCCT
+        if: runner.os == 'Linux'
+        run: sudo apt-get update && sudo apt-get install -y libgl1 libglu1-mesa libxrender1
+      - run: python -m pip install --only-binary=:all: -r requirements.txt
+      - run: python -m pytest -q
+      - run: python scripts/build.py --coupons
+      - run: python scripts/package.py
+      - uses: actions/upload-artifact@v4
+        with:
+          name: enclosure-${{ matrix.os }}
+          path: output/RP2350-USB-Enclosure-v*.zip
+          if-no-files-found: error
+
+  prototype:
+    if: github.event_name == 'push' && startsWith(github.ref, 'refs/tags/enclosure-v')
+    needs: build
+    runs-on: ubuntu-24.04
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/download-artifact@v4
+        with:
+          name: enclosure-ubuntu-24.04
+      - name: Publish matching enclosure tag
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          archive="RP2350-USB-Enclosure-${GITHUB_REF_NAME#enclosure-}.zip"
+          test -f "$archive"
+          gh release create "$GITHUB_REF_NAME" "$archive" --repo "$GITHUB_REPOSITORY" --verify-tag --prerelease --title "$GITHUB_REF_NAME Prototype" --notes "Prototype only. Verify switch travel and resin fit before use."

@@ -1,0 +1,16 @@
+[project]
+name = "rp2350-usb-enclosure"
+version = "0.1.0"
+requires-python = ">=3.12,<3.13"
+dependencies = [
+    "cadquery==2.7.0", "cadquery-ocp==7.8.1.1.post1",
+    "numpy==2.3.5", "trimesh==4.9.0", "embreex==2.17.7.post7",
+    "pillow==12.1.1", "pytest==8.4.2", "scipy==1.17.0",
+]
+
+[tool.pytest.ini_options]
+pythonpath = ["src"]
+testpaths = ["tests"]
+
+[tool.ruff]
+line-length = 100
