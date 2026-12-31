@@ -76,6 +76,10 @@ py -3 .\factory_check.py after
 2. 在支持 WebAuthn 的网站添加通行密钥，选择 **USB 安全密钥**，按提示设置或输入 FIDO PIN。
 3. 浏览器提示触碰安全密钥时，短按并松开 **BOOT**。退出后使用新凭据重新登录，并保留其他账户登录方式。
 
+## 使用PicoManager管理密钥
+
+[PicoManager](https://github.com/coolwindX/PicoManager) 是一款管理 PICO FIDO USB 安全密钥上通行密钥和 OATH 账户的 Windows 原生应用。
+
 ## 维护与许可
 
 请保留原始 ZIP 和包内配套的检查脚本。即使固件版本相同，重新签名也可能改变文件摘要。更新已有设备前请阅读[维护说明](docs/upgrade.md)。
