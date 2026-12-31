@@ -27,7 +27,7 @@ Factory 的主机模拟覆盖写入顺序、空白检查、逐步模拟写入中
 - build.sh 调用 [prepare.sh](../tools/prepare.sh) 校验并解包 [源码快照](../vendor/)，再复制 [板级配置](../board/)。board.patch 以 SL01 为基础，脚本用 policy.inc 取代原初始化函数并按角色编译。validate.inc 验证签名，init_keys.inc 仅用于 Factory。
 - inputs.sha256 依次保存 Recovery、Upgrade、Factory 签名前 BIN 摘要。工具链为 Arm GCC 14.2.1、newlib、CMake、Ninja、patch、tar、gzip、picotool 2.3.1、Python 3.12 与 cryptography。
 - sign.py 要求原 SL01 镜像及现有 RP2350_SIGNING_PUBLIC_KEY_BASE64、RP2350_SIGNING_PUBLIC_KEY_SHA256 和 RP2350_SIGNING_KEY_BASE64。通过 Linux 匿名内存传递私钥。签名有随机性，实际存档文件以根目录 SHA256SUMS 为准。签名脚本不会生成替代密钥。
-- test.sh、smoke.py 为 Linux FIDO 模拟器资料，依赖 fido2 2.1.1。test_image.py、test_image.c 用于主机侧验证。未配置自动构建、测试、发布或烧录。
+- test.sh、smoke.py 为 Linux FIDO 模拟器资料，依赖 fido2 2.1.1。test_image.py、test_image.c 用于主机侧验证。工作流仅构建、签名、校验和发布，不执行硬件烧录。
 
 在已配置工具链的 Linux 环境中，从仓库根目录运行。两个目标目录均需为新路径。签名过程自带离线校验，不连接实板。
 
@@ -37,3 +37,12 @@ python3 -B prod1/sign.py /tmp/pico-v1-build /tmp/pico-v1-out archive/SL01/*.uf2
 ```
 
 参考 [RP2350 数据手册](https://datasheets.raspberrypi.com/rp2350/rp2350-datasheet.pdf)、[Boot ROM 版本处理](https://github.com/raspberrypi/pico-bootrom-rp2350/blob/c6cdb1711f32c3e34faaebd58618a6d096dbd52e/src/main/arm/varm_launch_image.c) 和 [Boot ROM 分区验证](https://github.com/raspberrypi/pico-bootrom-rp2350/blob/c6cdb1711f32c3e34faaebd58618a6d096dbd52e/src/main/arm/varm_flash_boot.c)。
+
+## GitHub Actions
+
+在仓库的 Actions Secrets 中配置 `RP2350_SIGNING_PUBLIC_KEY_BASE64`、`RP2350_SIGNING_PUBLIC_KEY_SHA256` 和 `RP2350_SIGNING_KEY_BASE64`。公钥及指纹用于构建，私钥只注入签名步骤。工作流不会生成替代密钥。请限制 main 分支和发布标签的写入权限，发布前审查工作流与签名代码。
+
+- 从 Actions 选择 **Pico FIDO firmware release → Run workflow**，选择 main，填写未使用的 `v主版本.次版本.修订号` 标签。也可将符合该格式的标签推送到 main 当前提交。普通分支推送和拉取请求不会触发签名。
+- 在 Debian 13 上编译指定提交的 picotool 2.3.1 和三份固件。三个 BIN 必须与 `inputs.sha256` 完全一致。变更固件或工具链时，先独立复核构建结果，再更新基准。发布标签不会自动改变 CTAP 或 OTP 安全版本。
+- 验证每份应用及分区表的签名，并检查篡改副本被拒绝。打包时只更新配套脚本中的镜像摘要，保留原签名公钥校验。解压后重新运行只读文件检查。
+- Actions Artifact 仅保存两个 ZIP 和 SHA256SUMS，保留 1 天。独立的发布任务具有仓库内容写权限，校验后创建 Release，不覆盖已有版本。正式下载请使用 [Releases](https://github.com/coolwindX/RP2350-FIDO/releases)。

@@ -1,0 +1,153 @@
+name: Pico FIDO firmware release
+run-name: Pico FIDO · ${{ inputs.tag || github.ref_name }}
+
+on:
+  workflow_dispatch:
+    inputs:
+      tag:
+        description: 'New release tag, e.g. v8.4.4'
+        required: true
+        type: string
+  push:
+    tags: ['v*']
+
+permissions:
+  contents: read
+
+concurrency:
+  group: firmware-${{ inputs.tag || github.ref_name }}
+  cancel-in-progress: false
+
+jobs:
+  build:
+    if: github.event_name == 'push' || github.ref == 'refs/heads/main'
+    runs-on: ubuntu-24.04
+    outputs:
+      artifact: ${{ steps.bundles.outputs.artifact-id }}
+    container: debian:13-slim
+    timeout-minutes: 35
+    defaults:
+      run:
+        shell: bash
+    steps:
+      - name: Install build dependencies
+        run: |
+          set -euo pipefail
+          apt-get update
+          DEBIAN_FRONTEND=noninteractive apt-get install -y --no-install-recommends \
+            ca-certificates git build-essential cmake ninja-build patch pkg-config \
+            libusb-1.0-0-dev python3 python3-cryptography gcc-arm-none-eabi \
+            libnewlib-arm-none-eabi libstdc++-arm-none-eabi-newlib
+          test "$(arm-none-eabi-gcc -dumpfullversion)" = 14.2.1
+
+      - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6
+        with:
+          fetch-depth: 0
+          persist-credentials: false
+
+      - name: Validate release ref and source files
+        env:
+          TAG: ${{ inputs.tag || github.ref_name }}
+        run: |
+          set -euo pipefail
+          [[ "$TAG" =~ ^v[0-9]+\.[0-9]+\.[0-9]+$ ]]
+          git config --global --add safe.directory "$GITHUB_WORKSPACE"
+          test "$(git rev-parse HEAD)" = "$(git rev-parse refs/remotes/origin/main)"
+          if [[ "$GITHUB_EVENT_NAME" == workflow_dispatch ]] && git show-ref --verify --quiet "refs/tags/$TAG"; then
+            echo "::error::Choose an unused release tag."
+            exit 1
+          fi
+          sha256sum -c SHA256SUMS
+
+      - name: Build picotool 2.3.1 with signature support
+        run: |
+          set -euo pipefail
+          bash tools/prepare.sh "$RUNNER_TEMP/deps"
+          cd "$RUNNER_TEMP"
+          git clone --branch 2.3.1 --depth 1 https://github.com/raspberrypi/picotool.git picotool-src
+          test "$(git -C picotool-src rev-parse HEAD)" = 2041936441b48a3cc53ae3da9e805229fe8f4e18
+          cmake -S picotool-src -B picotool-build -G Ninja \
+            -DCMAKE_INSTALL_PREFIX=/usr/local \
+            -DPICO_SDK_PATH="$PWD/deps/sdk231" \
+            -DPICO_MBEDTLS_PATH="$PWD/deps/pico-fido/pico-keys-sdk/third-party/mbedtls"
+          cmake --build picotool-build --parallel 2
+          cmake --install picotool-build
+          picotool version
+
+      - name: Build and compare all three unsigned images
+        env:
+          RP2350_SIGNING_PUBLIC_KEY_BASE64: ${{ secrets.RP2350_SIGNING_PUBLIC_KEY_BASE64 }}
+          RP2350_SIGNING_PUBLIC_KEY_SHA256: ${{ secrets.RP2350_SIGNING_PUBLIC_KEY_SHA256 }}
+          picotool_DIR: /usr/local/lib/cmake/picotool
+        run: |
+          set -euo pipefail
+          : "${RP2350_SIGNING_PUBLIC_KEY_BASE64:?Missing public key}" "${RP2350_SIGNING_PUBLIC_KEY_SHA256:?Missing fingerprint}"
+          bash prod1/build.sh "$RUNNER_TEMP/firmware"
+          sha256sum "$RUNNER_TEMP"/firmware/role{0,1,2}/pico_fido.bin | cut -d' ' -f1 | diff -u prod1/inputs.sha256 -
+
+      - name: Sign and verify application and partition table
+        env:
+          RP2350_SIGNING_PUBLIC_KEY_BASE64: ${{ secrets.RP2350_SIGNING_PUBLIC_KEY_BASE64 }}
+          RP2350_SIGNING_PUBLIC_KEY_SHA256: ${{ secrets.RP2350_SIGNING_PUBLIC_KEY_SHA256 }}
+          RP2350_SIGNING_KEY_BASE64: ${{ secrets.RP2350_SIGNING_KEY_BASE64 }}
+        run: |
+          set -euo pipefail
+          : "${RP2350_SIGNING_KEY_BASE64:?Missing signing key}"
+          python3 -I prod1/sign.py "$RUNNER_TEMP/firmware" "$RUNNER_TEMP/signed" archive/SL01/*.uf2
+
+      - name: Package and verify release bundles
+        run: python3 -I tools/package_release.py "$RUNNER_TEMP/signed" dist
+
+      - id: bundles
+        uses: actions/upload-artifact@b7c566a772e6b6bfb58ed0dc250532a479d7789f # v6
+        with:
+          name: firmware-${{ github.run_id }}-${{ github.run_attempt }}
+          path: |
+            dist/PicoFIDO-V1.zip
+            dist/PicoFIDO-Factory-V1.zip
+            dist/SHA256SUMS
+          if-no-files-found: error
+          retention-days: 1
+          compression-level: 0
+
+  publish:
+    needs: build
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/download-artifact@37930b1c2abaa49bbe596cd826c3c89aef350131 # v7
+        with:
+          artifact-ids: ${{ needs.build.outputs.artifact }}
+          merge-multiple: true
+          path: dist
+
+      - name: Verify checksums and publish GitHub Release
+        env:
+          GH_TOKEN: ${{ github.token }}
+          GH_REPO: ${{ github.repository }}
+          TAG: ${{ inputs.tag || github.ref_name }}
+        working-directory: dist
+        run: |
+          set -euo pipefail
+          sha256sum -c SHA256SUMS
+          if gh release view "$TAG" >/dev/null 2>&1; then
+            echo "::error::Release already exists. Refusing to replace signed bundles."
+            exit 1
+          fi
+          if [[ "$GITHUB_EVENT_NAME" == push ]]; then
+            test "$(gh api "repos/$GH_REPO/commits/$TAG" --jq .sha)" = "$GITHUB_SHA"
+          else
+            if gh api "repos/$GH_REPO/git/ref/tags/$TAG" --silent 2>/dev/null; then exit 1; fi
+          fi
+          gh release create "$TAG" --target "$GITHUB_SHA" --title "RP2350-FIDO $TAG" \
+            --notes-file - PicoFIDO-V1.zip PicoFIDO-Factory-V1.zip SHA256SUMS <<'NOTES'
+          适用于 RP2350A A4、16 MiB Flash、GPIO22 RGB。Pico FIDO 8.4，防回滚安全版本 1。
+
+          - **PicoFIDO-V1.zip** 含 Upgrade、Recovery 和本次签名配套的只读检查脚本。仅适用于已完成 SL01 封页且签名密钥匹配的设备。
+          - **PicoFIDO-Factory-V1.zip** 仅适用于全新同型号测试板。首次启动会自动执行不可逆的 OTP 配置。已有凭据的设备请勿使用。
+          - **SHA256SUMS** 用于校验两个 ZIP。请完整解压相应的包，先阅读包内 README。
+
+          Upgrade 已在同一构建基线的实板上验证。Recovery 和 Factory 尚待实板验证。已运行 V1 的设备无需重复刷写。
+          NOTES

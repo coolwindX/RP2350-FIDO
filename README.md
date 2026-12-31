@@ -58,6 +58,12 @@ py -3 .\candidates\v1\factory_check.py file
 
 检查工具会核对文件摘要、应用与分区表签名、签名公钥和安全版本。镜像已通过检查也不能据此判断某块板是否适用。部署前请阅读[各镜像的前置条件](prod1/README.md)。
 
+## 下载与发布
+
+[GitHub Releases](https://github.com/coolwindX/RP2350-FIDO/releases) 提供两个独立的签名包及 SHA256SUMS。已封页的 SL01 设备请阅读[升级说明](docs/upgrade.md)。Factory 仅适合全新测试板。请使用 ZIP 内配套的检查脚本，重新签名会改变文件摘要。
+
+维护者可通过 [Pico FIDO firmware release](https://github.com/coolwindX/RP2350-FIDO/actions/workflows/firmware.yml) 发布，详见[发布流程](prod1/README.md#github-actions)。签名包在 Actions 中仅中转 1 天，Release 资产独立保存。
+
 ## 从源码构建
 
 Linux 构建依赖 Arm GNU Toolchain 14.2.1、newlib、CMake、Ninja、patch、tar、gzip、支持签名的 picotool 2.3.1、Python 3.12 和 cryptography。将工具加入 PATH，按[构建说明](prod1/README.md)配置公钥及其指纹。以下命令校验存档并编译三份签名前的 BIN，不访问设备。
