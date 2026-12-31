@@ -1,5 +1,7 @@
 # Pico FIDO 8.4 · RP2350 USB · OTP01
 
+> **历史阶段** · 此页仅供追溯。已启用 V1 的设备请勿执行下方烧录或 OTP 操作。请先查看 [V1 说明](../candidates/v1/)。
+
 **刷入 UF2 后设备会自动重启。首次启动会在 USB 枚举前永久写入芯片 OTP。** 若暂时不接受永久写入，请留在 TEST01。单纯在电脑上下载、校验文件不会改动设备。
 
 这版适用于刚完成 TEST01 验收的 RP2350 USB 板。沿用 16 MiB Flash、GPIO22 RGB、BOOTSEL 和原有分区。TEST01 实测插入时蓝闪，识别后绿闪，webauthn.io 使用 Direct 时读出 AAGUID `89fb94b7-06c9-3673-9b7e-30526d968145`。OTP01 保留相同 AAGUID。
@@ -42,7 +44,7 @@ $f = '.\PicoFIDO-8.4-RP2350-USB-RGB22-OTP01-signed-noSecureBoot.uf2'
 
 ## 复现
 
-源文件来自仓库中的 RP2350-USB-Codex.zip。将 otp01 目录放在该文件旁，在仓库根目录运行。使用 Arm GCC 14.2.1、newlib、CMake、Ninja、patch、picotool 2.3.1、Python cryptography 和 fido2 2.1.1。下例引用当前云环境的工具链和模拟器依赖，构建和签名输出必须使用新目录。
+使用仓库的 vendor 和 board 目录，在仓库根目录运行。使用 Arm GCC 14.2.1、newlib、CMake、Ninja、patch、picotool 2.3.1、Python cryptography 和 fido2 2.1.1。下例引用当前云环境的工具链和模拟器依赖，构建和签名输出必须使用新目录。
 
 ```bash
 source /workspace/rp2350/activate

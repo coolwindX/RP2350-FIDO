@@ -3,14 +3,9 @@
 set -euo pipefail
 unset RP2350_SIGNING_KEY_BASE64 ANDROID_KEYSTORE_BASE64 ANDROID_KEYSTORE_PASSWORD ANDROID_KEY_PASSWORD WINDOWS_CERT_BASE64 WINDOWS_CERT_PASSWORD GH_TOKEN
 here=$(cd "$(dirname "$0")" && pwd)
-archive="$here/../RP2350-USB-Codex.zip"
-echo "2a4ced7b2d5a113ba807d37e01666045f8a185d037fc71c50ca6d36e13b79702  $archive" | sha256sum -c -
-mkdir "$1"
+bash "$here/../tools/prepare.sh" "$1"
 cd "$1"
 export GIT_CEILING_DIRECTORIES="$PWD" SOURCE_DATE_EPOCH=1798588800
-unzip -q "$archive"
-sha256sum -c MANIFEST.sha256
-tar -xzf source.tar.gz
 sdk=pico-fido/pico-keys-sdk
 patch --batch --fuzz=0 -d "$sdk/src" -p1 < "$here/board.patch"
 sed -i '/    project(pico_fido C CXX ASM)/a\    add_compile_options("-ffile-prefix-map=${CMAKE_CURRENT_SOURCE_DIR}/=pico-fido/")' pico-fido/CMakeLists.txt

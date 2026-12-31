@@ -1,6 +1,6 @@
 # SB02 离线构建和验证
 
-使用项目中的 RP2350-USB-Codex.zip 源码基线、原 SB01 签名 UF2 与此目录。将 sb02 放在源码基线压缩包旁。从仓库根目录运行。示例使用本次工作区中现有工具、SB01 模拟器和原始签名镜像。新构建目录、输出目录应事先不存在。
+使用仓库的 vendor 和 board 目录及原 SB01 签名 UF2。从仓库根目录运行。示例使用本次工作区中现有工具、SB01 模拟器和原始签名镜像。新构建目录、输出目录应事先不存在。
 
 ```bash
 source /workspace/rp2350/activate
@@ -13,7 +13,7 @@ python3 -B sb02/sign.py "$root" "$out" /workspace/PicoFIDO-SB01-r2/*-SB01-signed
 python3 -B sb02/test_verify.py "$out" "$(command -v picotool)"
 ```
 
-依赖 Arm GCC 14.2.1、newlib、CMake、Ninja、patch、unzip、picotool 2.3.1、Python 3.12、cryptography、fido2 2.1.1。构建核对环境变量 RP2350_SIGNING_PUBLIC_KEY_BASE64 和 RP2350_SIGNING_PUBLIC_KEY_SHA256。签名程序还需 RP2350_SIGNING_KEY_BASE64，核对原 SB01 的 SHA-256 及签名公钥，使用 Linux 匿名内存传递私钥。密钥不包含在包内。重新签名的文件摘要可能变化，请配套使用每次生成的 verify.py 和 UF2。
+依赖 Arm GCC 14.2.1、newlib、CMake、Ninja、patch、tar、gzip、picotool 2.3.1、Python 3.12、cryptography、fido2 2.1.1。构建核对环境变量 RP2350_SIGNING_PUBLIC_KEY_BASE64 和 RP2350_SIGNING_PUBLIC_KEY_SHA256。签名程序还需 RP2350_SIGNING_KEY_BASE64，核对原 SB01 的 SHA-256 及签名公钥，使用 Linux 匿名内存传递私钥。密钥不包含在包内。重新签名的文件摘要可能变化，请配套使用每次生成的 verify.py 和 UF2。
 
 ## 本次离线验证
 

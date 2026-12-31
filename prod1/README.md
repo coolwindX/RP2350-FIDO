@@ -1,6 +1,6 @@
 # V1 候选构建说明
 
-暂停时的版本为 Pico FIDO 8.4，CTAPHID_INIT 为 8.4.4。防回滚安全版本为 1，使用 0x4E 和 0x51 开始的两组冗余行。分区布局和权限延续已验证的 SL01。分区表及应用分别使用同一 BOOTKEY0 对应的私钥签名。本次没有启用新的分区访问限制。
+当前版本为 Pico FIDO 8.4，CTAPHID_INIT 为 8.4.4。防回滚安全版本为 1，使用 0x4E 和 0x51 开始的两组冗余行。分区布局和权限延续已验证的 SL01。分区表及应用分别使用同一 BOOTKEY0 对应的私钥签名。本次没有启用新的分区访问限制。
 
 ## 镜像职责与风险
 
@@ -16,18 +16,20 @@
 
 ## 已有记录和未完成工作
 
-在暂停指令之前已完成两次独立编译，三类签名前 BIN 各自一致。picotool 2.3.1 与独立 ECDSA 校验均通过。篡改应用、分区表的副本被拒绝。主机运行了固件验签代码。Linux FIDO 模拟器从 SL01 切换至 V1 后仍能用原测试 PIN 和驻留凭据验证登录签名。模拟器没有执行 RP2350 的物理 OTP 写入或 ROM 启动流程。
+已完成两次独立编译，三类签名前 BIN 各自一致。picotool 2.3.1 与独立 ECDSA 校验均通过。篡改应用、分区表的副本被拒绝。主机运行了固件验签代码。Linux FIDO 模拟器从 SL01 切换至 V1 后仍能用原测试 PIN 和驻留凭据验证登录签名。模拟器没有执行 RP2350 的物理 OTP 写入或 ROM 启动流程。
 
-尚未完成封页、V1 实板升级、防回滚及恢复实测、Factory 全新板实测和断电故障验证。需重点复核封页后的安全态写权限、ROM 写入的冗余值、首次启动时序、硬件栈空间、毛刺检测和恢复条件。后续核查应区分原始行与硬件生效状态。SL01 工具绑定旧镜像和旧策略，升级后不能用它判断 V1 是否通过。不要对真实凭据设备执行负向测试。
+实板已完成 SL01 封页和 V1 Upgrade。用户回读确认 BOOT_FLAGS0 三份均为 0xA00，最低安全版本为 1。重启后 LED 正常，原 Passkey 登录成功。详见[验收记录](../docs/validation.md)。旧 SL01 检查工具不适用于 V1。
+
+Factory 的主机模拟覆盖写入顺序、空白检查、逐步模拟写入中断及预期终态。模拟使用替代的 ROM、随机数、签名结果和硬件，仅验证控制流程。实板恢复、拒绝旧版本、Factory 首次部署和掉电故障仍待验证。不要对真实凭据设备执行负向测试。
 
 ## 构建资料
 
-- build.sh 从仓库根目录的基线压缩包构建。board.patch 以 SL01 为基础，脚本用 policy.inc 取代原初始化函数并按角色编译。validate.inc 验证签名，init_keys.inc 仅用于 Factory。
-- inputs.sha256 依次保存 Recovery、Upgrade、Factory 签名前 BIN 摘要。工具链为 Arm GCC 14.2.1、newlib、CMake、Ninja、patch、unzip、picotool 2.3.1、Python 3.12 与 cryptography。
+- build.sh 调用 [prepare.sh](../tools/prepare.sh) 校验并解包 [源码快照](../vendor/)，再复制 [板级配置](../board/)。board.patch 以 SL01 为基础，脚本用 policy.inc 取代原初始化函数并按角色编译。validate.inc 验证签名，init_keys.inc 仅用于 Factory。
+- inputs.sha256 依次保存 Recovery、Upgrade、Factory 签名前 BIN 摘要。工具链为 Arm GCC 14.2.1、newlib、CMake、Ninja、patch、tar、gzip、picotool 2.3.1、Python 3.12 与 cryptography。
 - sign.py 要求原 SL01 镜像及现有 RP2350_SIGNING_PUBLIC_KEY_BASE64、RP2350_SIGNING_PUBLIC_KEY_SHA256 和 RP2350_SIGNING_KEY_BASE64。通过 Linux 匿名内存传递私钥。签名有随机性，实际存档文件以根目录 SHA256SUMS 为准。签名脚本不会生成替代密钥。
 - test.sh、smoke.py 为 Linux FIDO 模拟器资料，依赖 fido2 2.1.1。test_image.py、test_image.c 用于主机侧验证。未配置自动构建、测试、发布或烧录。
 
-下列仅记录日后在已配置工具链的 Linux 环境中从仓库根目录复现候选构建的入口，两个目标目录均需为新路径。签名过程自带离线校验，不连接实板。
+在已配置工具链的 Linux 环境中，从仓库根目录运行。两个目标目录均需为新路径。签名过程自带离线校验，不连接实板。
 
 ```bash
 bash prod1/build.sh /tmp/pico-v1-build

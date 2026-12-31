@@ -1,5 +1,7 @@
 # Pico FIDO SL01 · 单密钥 Secure Lock
 
+> **历史阶段** · 此页仅供追溯。已启用 V1 的设备请勿执行下方烧录或 OTP 操作。请先查看 [V1 说明](../candidates/v1/)。
+
 适用于已在 SB02 实测通过的 RP2350A A4 QFN60、16 MiB、GPIO22 RGB 板。只信任原 BOOTKEY0。固件保留正常状态灯，移除紫红双闪，CTAPHID_INIT 构建号为 8.4.3。镜像及 GetInfo 主版本仍为 8.4。分区、AAGUID、PIN 和凭据格式保持不变。
 
 **本轮先完成第 1 至 3 步。刷入 UF2 不会烧录 OTP。** 工具只在明确执行 lock 或 seal 并输入确认词时请求永久写入。只连接一块板，使用稳定供电。不要重置 FIDO、擦除 Flash、运行旧版 stage 或 enable。保留先前成功运行的 SB02 签名镜像。

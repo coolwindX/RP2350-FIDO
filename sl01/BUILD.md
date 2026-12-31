@@ -1,6 +1,6 @@
 # SL01 构建与核查记录
 
-从项目根目录使用现有 RP2350-USB-Codex.zip 基线和 sl01 目录。Linux 环境使用 Arm GCC 14.2.1、newlib、CMake、Ninja、patch、unzip、picotool 2.3.1、Python 3.12、cryptography 和 fido2 2.1.1。以下命令使用工作区已构建的 SB02 模拟器及签名镜像。输出路径须为新路径。
+从项目根目录运行，脚本使用 vendor 和 board 目录。Linux 环境使用 Arm GCC 14.2.1、newlib、CMake、Ninja、patch、tar、gzip、picotool 2.3.1、Python 3.12、cryptography 和 fido2 2.1.1。以下命令使用工作区已构建的 SB02 模拟器及签名镜像。输出路径须为新路径。
 
 ```bash
 source /workspace/rp2350/activate

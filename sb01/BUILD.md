@@ -1,6 +1,6 @@
 # SB01 离线构建和检查
 
-在仓库根目录使用已有 RP2350-USB-Codex.zip 和 sb01 目录，执行以下命令。构建和输出目录须为新路径。此示例使用本次云环境的工具链。工具要求为 Arm GCC 14.2.1、newlib、CMake、Ninja、patch、unzip、picotool 2.3.1、Python 3.12、cryptography 和 fido2 2.1.1。最后一项合成验证需要 picotool 完整版支持从 JSON 生成 OTP 映射。各命令不访问硬件。
+在仓库根目录执行以下命令，脚本自动准备源码和板级配置。构建和输出目录须为新路径。此示例使用本次云环境的工具链。工具要求为 Arm GCC 14.2.1、newlib、CMake、Ninja、patch、tar、gzip、picotool 2.3.1、Python 3.12、cryptography 和 fido2 2.1.1。最后一项合成验证需要 picotool 完整版支持从 JSON 生成 OTP 映射。各命令不访问硬件。
 
 ```bash
 source /workspace/rp2350/activate
