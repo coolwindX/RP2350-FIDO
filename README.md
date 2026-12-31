@@ -76,6 +76,10 @@ py -3 .\factory_check.py after
 2. On a WebAuthn site, add a passkey and choose **USB security key**. Set or enter your FIDO PIN when prompted.
 3. When asked to touch the key, press and release **BOOT**. Sign out and sign back in with the new passkey. Keep another way to access the account.
 
+## Use PicoManager
+
+[PicoManager](https://github.com/coolwindX/PicoManager) is a native Windows app for managing passkeys and OATH accounts on a PICO FIDO USB security key. 
+
 ## Maintenance and license
 
 Keep the original ZIP and its matching check script. A new signature can change the file hash even when the firmware version stays the same. See the [maintenance guide](docs/upgrade.md) before updating an existing device.
