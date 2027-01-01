@@ -20,6 +20,27 @@ Turn an RP2350 USB-A board into a hardware security key. Based on [Pico FIDO 8.4
 - **Device keys** — Each board generates its own device keys and stores them in a protected OTP page.
 - **Secure Boot** — The boot ROM verifies signatures on both the application and the partition table. Rollback protection sets the minimum security version to 1.
 
+### Passkey signing algorithms
+
+Firmware **v8.4.4** advertises the following credential algorithms by default through CTAP `authenticatorGetInfo`. The COSE IDs identify the algorithms a site can request when creating a passkey.
+
+| Algorithm | Signature scheme | COSE ID |
+|---|---|---:|
+| ES256 | ECDSA · NIST P-256 · SHA-256 | `-7` |
+| ES384 | ECDSA · NIST P-384 · SHA-384 | `-35` |
+| ES512 | ECDSA · NIST P-521 · SHA-512 | `-36` |
+| ES256K | ECDSA · secp256k1 · SHA-256 | `-47` |
+| ESB256 | ECDSA · brainpoolP256r1 · SHA-256 | `-265` |
+| ESB384 | ECDSA · brainpoolP384r1 · SHA-384 | `-267` |
+| ESB512 | ECDSA · brainpoolP512r1 · SHA-512 | `-268` |
+| ML-DSA-44 | Post-quantum · NIST category 2 | `-48` |
+| ML-DSA-65 | Post-quantum · NIST category 3 | `-49` |
+| ML-DSA-87 | Post-quantum · NIST category 5 | `-50` |
+
+Registration also accepts **ESP256** (`-9`), **ESP384** (`-51`) and **ESP512** (`-52`) when explicitly requested for P-256, P-384 and P-521 respectively. These IDs are absent from the advertised list. This build does not support RSA or EdDSA (Ed25519 or Ed448) for passkeys.
+
+**For broad compatibility, choose ES256.** Device settings can restrict the list, and the browser and site must also support the selected algorithm. These choices apply to passkeys only. The firmware signing key remains fixed.
+
 ## Required hardware
 
 | Component | Specification |
@@ -28,6 +49,21 @@ Turn an RP2350 USB-A board into a hardware security key. Based on [Pico FIDO 8.4
 | Flash | 16 MiB external QSPI, JEDEC capacity code `0x18` |
 | Status LED | GPIO22, WS2812-compatible, RGB order, 800 kHz |
 | Buttons | BOOT for confirmation and BOOTSEL, RST for reset |
+
+## RGB status LED
+
+The onboard LED on GPIO22 uses these default patterns. Timings are approximate.
+
+| Pattern | Meaning | What to do |
+|---|---|---|
+| 🔴 Red, once per second | USB interface not yet active | Wait for the host to detect the key. |
+| 🔵 Blue, once every 3 seconds | Interface suspended or idle | This can appear briefly on connection. Wait for a request. |
+| 🟢 Green, once per second | Interface active and ready | Start registration or sign in. |
+| 🟢 Green, rapid flashing (10 times per second) | Processing a smart-card command | Keep the key plugged in. |
+| 🟡 Yellow, repeating about every 1.1 seconds | Waiting for physical confirmation | If you initiated the request, press and release **BOOT**. |
+| 🟢 Three short green flashes | A passkey request completed without a button press | Check the result in your browser. |
+
+A brief color change during startup or reset can be normal. The LED alone cannot confirm that Secure Boot is enabled.
 
 ## Set up a new board on Windows
 
